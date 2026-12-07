@@ -164,9 +164,16 @@ le valide, on le rouvre, et une coupure simulée ne perd rien.
 
 ### Phase 2 — Affichage et médias (3–5 semaines)
 
-- [ ] Fenêtre de sortie plein écran sur l'écran choisi (multi-moniteurs)
-- [ ] Prévisu / programme + `Take` + noir + logo
-- [ ] Rendu image (contain / cover / fit, fond, orientation)
+> Plan détaillé 2A : [`2026-12-07-reflesh-phase-2a-session-output.md`](./2026-12-07-reflesh-phase-2a-session-output.md)
+
+- [x] Fenêtre de sortie sur l'écran choisi (`--output-monitor`, plein écran)
+- [x] Prévisu / programme + `Take` + noir
+- [x] Application opérateur minimale (déroulé, clavier, sauvegarde)
+- [x] Rendu image `contain` (cadrage sans déformation)
+- [x] Projet de démo (`demo/Conf.reflesh`, non versionné)
+- [ ] Logo / écran d'attente
+- [ ] Rendu image `cover` / orientation / fond
+- [ ] Répétition manuelle sur second écran
 - [ ] Spike vidéo : GStreamer vs libmpv, critères écrits, décision
 - [ ] Lecture vidéo + audio, préchargement, bascule < 1 s, synchro son/image
 - [ ] Rendu PDF (`pdfium-render`) et import PDF direct

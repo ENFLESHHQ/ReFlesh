@@ -9,5 +9,13 @@ rust-version.workspace = true
 name = "reflesh-app"
 path = "src/main.rs"
 
+[dependencies]
+reflesh-core = { path = "../../crates/reflesh-core" }
+reflesh-session = { path = "../../crates/reflesh-session" }
+reflesh-ui = { path = "../../crates/reflesh-ui" }
+eframe.workspace = true
+egui.workspace = true
+image.workspace = true
+
 [lints]
 workspace = true

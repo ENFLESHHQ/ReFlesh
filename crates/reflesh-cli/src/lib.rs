@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use chrono::Utc;
 use clap::{Parser, Subcommand, ValueEnum};
 use reflesh_core::model::{Asset, AssetKind, InstanceKind, Project, ValidationIssue};
-use reflesh_core::{AssetId, InstanceId, ModelError};
+use reflesh_core::{AssetId, CueId, InstanceId, ModelError};
 use reflesh_store::{ProjectStore, StoreError, hash_file};
 use thiserror::Error;
 use uuid::Uuid;
@@ -35,6 +35,14 @@ pub enum Commands {
         path: PathBuf,
         #[arg(long)]
         file: PathBuf,
+    },
+    /// Lie un asset existant à un cue.
+    AttachAsset {
+        path: PathBuf,
+        #[arg(long)]
+        cue: String,
+        #[arg(long)]
+        asset: String,
     },
     /// Ajoute une instance (un moment du déroulé).
     AddInstance {
@@ -89,6 +97,10 @@ pub enum CliError {
     Io(#[from] std::io::Error),
     #[error("UUID invalide: {0}")]
     InvalidUuid(String),
+    #[error("cue inconnu: {0}")]
+    UnknownCue(String),
+    #[error("asset inconnu: {0}")]
+    UnknownAsset(String),
     #[error("validation échouée: {0} problème(s)")]
     Validation(usize),
 }
@@ -115,6 +127,7 @@ where
             validate(&store, &project)
         }
         Commands::AddAsset { path, file } => add_asset(&path, &file),
+        Commands::AttachAsset { path, cue, asset } => attach_asset(&path, &cue, &asset),
         Commands::AddInstance { path, name, kind } => add_instance(&path, &name, kind.into()),
         Commands::AddCue {
             path,
@@ -199,6 +212,28 @@ fn add_cue(path: &Path, instance: &str, name: &str) -> Result<(), CliError> {
     let cue = project.add_cue(instance_id, name)?;
     store.save(&mut project)?;
     println!("cue {}", cue.0);
+    Ok(())
+}
+
+fn attach_asset(path: &Path, cue: &str, asset: &str) -> Result<(), CliError> {
+    let (store, mut project) = ProjectStore::open(path)?;
+    let cue_id = Uuid::parse_str(cue)
+        .map(CueId)
+        .map_err(|_| CliError::InvalidUuid(cue.to_string()))?;
+    let asset_id = Uuid::parse_str(asset)
+        .map(AssetId)
+        .map_err(|_| CliError::InvalidUuid(asset.to_string()))?;
+    if !project.assets.contains_key(&asset_id) {
+        return Err(CliError::UnknownAsset(asset.to_string()));
+    }
+    let target = project
+        .cue_mut(cue_id)
+        .ok_or_else(|| CliError::UnknownCue(cue.to_string()))?;
+    if !target.assets.contains(&asset_id) {
+        target.assets.push(asset_id);
+    }
+    store.save(&mut project)?;
+    println!("cue {} <- asset {}", cue_id.0, asset_id.0);
     Ok(())
 }
 

@@ -89,6 +89,70 @@ fn add_asset_writes_forward_slashes() {
 }
 
 #[test]
+fn attach_asset_links_a_cue_to_an_asset() {
+    let dir = tempdir().unwrap();
+    let root = dir.path().join("Show.reflesh");
+    let r = root.to_str().unwrap();
+    let src = dir.path().join("picture.png");
+    std::fs::write(&src, b"png").unwrap();
+    Command::cargo_bin("reflesh")
+        .unwrap()
+        .args(["new", r, "--name", "Show"])
+        .assert()
+        .success();
+    let instance = Command::cargo_bin("reflesh")
+        .unwrap()
+        .args(["add-instance", r, "--name", "Ouverture"])
+        .output()
+        .unwrap();
+    let instance_id = String::from_utf8(instance.stdout)
+        .unwrap()
+        .trim()
+        .rsplit(' ')
+        .next()
+        .unwrap()
+        .to_string();
+    let cue = Command::cargo_bin("reflesh")
+        .unwrap()
+        .args([
+            "add-cue",
+            r,
+            "--instance",
+            &instance_id,
+            "--name",
+            "Bienvenue",
+        ])
+        .output()
+        .unwrap();
+    let cue_id = String::from_utf8(cue.stdout)
+        .unwrap()
+        .trim()
+        .rsplit(' ')
+        .next()
+        .unwrap()
+        .to_string();
+    let asset = Command::cargo_bin("reflesh")
+        .unwrap()
+        .args(["add-asset", r, "--file", src.to_str().unwrap()])
+        .output()
+        .unwrap();
+    let asset_id = String::from_utf8(asset.stdout)
+        .unwrap()
+        .trim()
+        .rsplit(' ')
+        .next()
+        .unwrap()
+        .to_string();
+    Command::cargo_bin("reflesh")
+        .unwrap()
+        .args(["attach-asset", r, "--cue", &cue_id, "--asset", &asset_id])
+        .assert()
+        .success();
+    let manifest = std::fs::read_to_string(root.join("project.json")).unwrap();
+    assert!(manifest.matches(&asset_id).count() >= 3);
+}
+
+#[test]
 fn add_cue_to_unknown_instance_fails() {
     let dir = tempdir().unwrap();
     let root = dir.path().join("Show.reflesh");

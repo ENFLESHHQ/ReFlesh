@@ -8,9 +8,9 @@ pub use error::SessionError;
 
 use std::path::{Path, PathBuf};
 
+use reflesh_core::CueId;
 use reflesh_core::model::{Asset, AssetKind, Project};
 use reflesh_core::show::{Command, ShowEvent, ShowState, apply};
-use reflesh_core::CueId;
 use reflesh_store::ProjectStore;
 
 pub struct Session {
@@ -237,10 +237,7 @@ mod tests {
         session.apply(Command::Arm(cue)).unwrap();
         session.apply(Command::Black(true)).unwrap();
         assert_eq!(session.program(), DisplayContent::Black);
-        assert!(matches!(
-            session.preview(),
-            DisplayContent::Image { .. }
-        ));
+        assert!(matches!(session.preview(), DisplayContent::Image { .. }));
     }
 
     #[test]
