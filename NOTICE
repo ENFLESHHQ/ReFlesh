@@ -1,0 +1,18 @@
+ReFlesh
+Copyright 2026 ReFlesh contributors
+
+This product is licensed under MIT OR Apache-2.0.
+
+Third-party components planned or integrated:
+
+- DeckCraft — MIT OR Apache-2.0 — PowerPoint import and rendering engine.
+  https://github.com/storytold/deckcraft
+- GStreamer — LGPL-2.1 — media decoding and playback (planned).
+  https://gstreamer.freedesktop.org/
+- LibreOffice — MPL-2.0 — fallback PPTX conversion (planned).
+  https://www.libreoffice.org/
+- PDFium — BSD-3-Clause — PDF rendering (planned).
+  https://pdfium.googlesource.com/pdfium/
+
+The license texts for these components will be bundled when they are
+integrated into a distributed build.
