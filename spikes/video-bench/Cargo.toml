@@ -1,0 +1,13 @@
+[package]
+name = "video-bench"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Crate autonome : hors workspace pour ne pas imposer GStreamer au build principal.
+[workspace]
+
+[dependencies]
+gstreamer = { version = "0.25", features = ["v1_28"] }
+gstreamer-app = { version = "0.25", features = ["v1_28"] }
+gstreamer-video = { version = "0.25", features = ["v1_28"] }

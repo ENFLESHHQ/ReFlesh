@@ -173,10 +173,12 @@ le valide, on le rouvre, et une coupure simulée ne perd rien.
 - [x] Projet de démo (`demo/Conf.reflesh`, non versionné)
 - [x] `--list-monitors` + repli en fenêtre si l'index est invalide
 - [x] Raccourcis clavier actifs même quand la fenêtre Sortie a le focus
+- [x] Spike vidéo : GStreamer retenu (1080p50/60, HEVC, bascule < 1 ms)
+- [ ] Rendu 4K : `d3d11videosink` en surimpression ou limitation documentée
+- [ ] Synchro audio réelle avec un sink WASAPI
 - [ ] Logo / écran d'attente
 - [ ] Rendu image `cover` / orientation / fond
 - [ ] Répétition manuelle sur second écran
-- [ ] Spike vidéo : protocole écrit, mesures et décision à faire
 - [ ] Lecture vidéo + audio, préchargement, bascule < 1 s, synchro son/image
 - [ ] Rendu PDF (`pdfium-render`) et import PDF direct
 - [ ] Pont DeckCraft : `.pptx` → images en cache ; fallback PDF/LibreOffice

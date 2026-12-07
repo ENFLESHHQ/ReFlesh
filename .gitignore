@@ -1,3 +1,6 @@
 /target
+/target-*
 .superpowers/
 demo/
+spikes/media/
+spikes/video-bench/target/

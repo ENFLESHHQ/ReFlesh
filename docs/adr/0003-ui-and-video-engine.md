@@ -1,6 +1,6 @@
 # ADR-0003 — UI et moteur vidéo
 
-- **Statut** : proposé, à confirmer par spike en Phase 2
+- **Statut** : UI acceptée ; moteur vidéo accepté par spike le 2026-12-07
 - **Date** : 2026-12-07
 
 ## UI
@@ -29,6 +29,15 @@ Critères de décision :
 5. rendu dans une texture `wgpu` (prévisu et programme) ;
 6. packaging Windows maîtrisé ;
 7. licence compatible (LGPL, liaison dynamique).
+
+Résultat du spike (2026-12-07, GStreamer 1.28.9, Intel Iris Xe) : préparation
+60–80 ms à chaud (≈ 500 ms au premier device D3D12), première image < 1 ms,
+bascule préchargée < 1 ms, 1080p50/60 et HEVC au temps réel avec décodage
+matériel `d3d12*dec`, licence LGPL compatible. **GStreamer est retenu.**
+
+Limites consignées : le 4K30 ne tient pas le temps réel sur le chemin
+`appsink` (copie GPU→CPU→RGBA) ; il faudra un rendu GPU direct ou assumer une
+limitation 4K. La synchro audio reste à valider avec un vrai sink.
 
 Alternatives :
 
