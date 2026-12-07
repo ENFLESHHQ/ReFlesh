@@ -11,8 +11,10 @@ aucune surprise grillée.
 
 ## État
 
-**Phase 1** : domaine, moteur d'état du show, store portable et CLI.
-L'interface et la sortie écran arrivent en Phase 2/3.
+**Phase 1** : domaine, moteur d'état du show, store portable et CLI — terminée.
+**Phase 2A** : fenêtre opérateur, prévisu/programme, sortie écran et rendu
+image `contain` — terminée, en attente de répétition sur un vrai projecteur.
+Vidéo, PDF, PowerPoint et transitions arrivent ensuite.
 
 ## Démarrage rapide
 
@@ -24,6 +26,19 @@ cargo run -p reflesh-cli -- add-asset demo/Conf.reflesh --file chemin/vers/video
 cargo run -p reflesh-cli -- info demo/Conf.reflesh
 cargo run -p reflesh-cli -- validate demo/Conf.reflesh
 ```
+
+### Lancer la régie
+
+```bash
+cargo run -p reflesh-app -- --project demo/Conf.reflesh
+cargo run -p reflesh-app -- --list-monitors
+cargo run -p reflesh-app -- --project demo/Conf.reflesh --output-monitor 1
+```
+
+Sans `--output-monitor`, la sortie s'ouvre dans une fenêtre 960×540. Avec un
+index valide, elle s'ouvre en plein écran sur cet écran. Si l'index n'existe
+pas, ReFlesh reste en fenêtre et affiche un avertissement : il ne recouvre
+jamais l'écran de l'opérateur par erreur.
 
 Un projet est un dossier portable :
 

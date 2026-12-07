@@ -116,9 +116,9 @@ Règles :
 - Modify: `apps/reflesh/src/main.rs`
 
 **Interfaces:**
-- `ReFleshApp::new(cc, session, output_monitor)`
+- `ReFleshApp::new(cc, session, output_decision)`
 - `impl eframe::App for ReFleshApp` avec `fn ui(&mut self, ui: &mut Ui, frame: &mut Frame)`
-- `--project <path>` obligatoire, `--output-monitor <index>` optionnel.
+- `--project <path>` obligatoire, `--output-monitor <index>` optionnel, `--list-monitors` pour afficher les écrans.
 
 Fenêtre opérateur : liste du déroulé (instances/cues/états), aperçu
 prévisu/programme, boutons `Armer`, `Prendre`, `Noir`, `Suivant`.

@@ -5,21 +5,23 @@ use eframe::egui;
 use reflesh_core::show::Command;
 use reflesh_core::{AssetId, CueState};
 use reflesh_session::{DisplayContent, Session};
-use reflesh_ui::fit_rect;
+use reflesh_ui::{OutputDecision, OutputPlan, fit_rect};
 
 pub struct ReFleshApp {
     session: Session,
-    output_monitor: Option<usize>,
+    output_plan: OutputPlan,
+    notice: Option<String>,
     output_open: bool,
     textures: HashMap<AssetId, (egui::TextureHandle, egui::Vec2)>,
     status: String,
 }
 
 impl ReFleshApp {
-    pub fn new(session: Session, output_monitor: Option<usize>) -> Self {
+    pub fn new(session: Session, output: OutputDecision) -> Self {
         Self {
             session,
-            output_monitor,
+            output_plan: output.plan,
+            notice: output.warning,
             output_open: true,
             textures: HashMap::new(),
             status: String::new(),
@@ -242,6 +244,8 @@ impl ReFleshApp {
         }
     }
 
+    /// Ouvre la fenêtre de sortie. Les raccourcis sont aussi traités ici pour que
+    /// le clavier continue de répondre quand c'est la sortie qui a le focus.
     fn output_viewport(&mut self, ctx: &egui::Context) {
         if !self.output_open {
             return;
@@ -249,13 +253,16 @@ impl ReFleshApp {
         let mut builder = egui::ViewportBuilder::default()
             .with_title("ReFlesh — Sortie")
             .with_decorations(false);
-        builder = match self.output_monitor {
-            Some(index) => builder.with_monitor(index).with_fullscreen(true),
-            None => builder.with_inner_size([960.0, 540.0]),
+        builder = match self.output_plan {
+            OutputPlan::Fullscreen { monitor } => {
+                builder.with_monitor(monitor).with_fullscreen(true)
+            }
+            OutputPlan::Windowed => builder.with_inner_size([960.0, 540.0]),
         };
-        let content = self.session.program();
         let id = egui::ViewportId::from_hash_of("reflesh-output");
         ctx.show_viewport_immediate(id, builder, |ctx, _class| {
+            self.handle_keys(ctx);
+            let content = self.session.program();
             egui::CentralPanel::default()
                 .frame(egui::Frame::default().fill(egui::Color32::BLACK))
                 .show(ctx, |ui| {
@@ -286,6 +293,9 @@ impl eframe::App for ReFleshApp {
                     self.output_open = !self.output_open;
                 }
             });
+            if let Some(notice) = &self.notice {
+                ui.label(egui::RichText::new(notice).color(egui::Color32::YELLOW));
+            }
             ui.separator();
             ui.columns(2, |columns| {
                 self.rundown_ui(&mut columns[0]);

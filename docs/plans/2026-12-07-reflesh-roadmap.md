@@ -136,28 +136,28 @@ Règles :
 
 ### Phase 0 — Cadrage et fondations (1–2 semaines)
 
-- [ ] Convertir le dépôt en workspace Cargo (`apps/`, `crates/`)
-- [ ] CI : `fmt`, `clippy -D warnings`, `test` sur Windows
-- [ ] ADR-0001 : architecture (approche C, frontières des crates)
-- [ ] ADR-0002 : licence (MIT/Apache) et politique de dépendances
-- [ ] ADR-0003 : UI (egui) et moteur vidéo (GStreamer)
-- [ ] `README.md`, `CONTRIBUTING.md`, `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`
+- [x] Convertir le dépôt en workspace Cargo (`apps/`, `crates/`)
+- [x] CI : `fmt`, `clippy -D warnings`, `test` sur Windows
+- [x] ADR-0001 : architecture (approche C, frontières des crates)
+- [x] ADR-0002 : licence (MIT/Apache) et politique de dépendances
+- [x] ADR-0003 : UI (egui) et moteur vidéo (GStreamer)
+- [x] `README.md`, `CONTRIBUTING.md`, `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`
 - [ ] Lister le matériel réel disponible (console, lumière, projecteur, PC)
 - [ ] Fixer le premier événement et sa date
-- [ ] Écrire les critères de réussite du premier show (voir § 8)
+- [x] Écrire les critères de réussite du premier show (voir § 8)
 
 **Porte :** le workspace compile, la CI est verte, les décisions sont écrites.
 
 ### Phase 1 — Domaine, projet, CLI (2–3 semaines)
 
-- [ ] IDs typés (`EventId`, `InstanceId`, `CueId`, `AssetId`) + erreurs
-- [ ] Modèle `Project` / `Instance` / `Cue` / `Asset` + validation
-- [ ] Moteur d'état du show (arm / take / lock / next / back / finish / clear)
-- [ ] Store : création, ouverture, sauvegarde atomique, backups, reprise
-- [ ] Résolution des assets, fichiers manquants, sécurité des chemins, hash
-- [ ] CLI : `new`, `info`, `validate`, `add-asset`, `add-instance`, `add-cue`
-- [ ] Fixture « golden » + test de bout en bout
-- [ ] Documentation et tag `v0.1.0-phase1`
+- [x] IDs typés (`EventId`, `InstanceId`, `CueId`, `AssetId`) + erreurs
+- [x] Modèle `Project` / `Instance` / `Cue` / `Asset` + validation
+- [x] Moteur d'état du show (arm / take / lock / next / back / finish / clear)
+- [x] Store : création, ouverture, sauvegarde atomique, backups, reprise
+- [x] Résolution des assets, fichiers manquants, sécurité des chemins, hash
+- [x] CLI : `new`, `info`, `validate`, `add-asset`, `add-instance`, `add-cue`, `attach-asset`
+- [x] Fixture « golden » + test de bout en bout
+- [x] Documentation et tag `v0.1.0-phase1`
 
 **Porte :** on crée un projet en CLI, on y ajoute des assets et des cues, on
 le valide, on le rouvre, et une coupure simulée ne perd rien.
@@ -171,6 +171,8 @@ le valide, on le rouvre, et une coupure simulée ne perd rien.
 - [x] Application opérateur minimale (déroulé, clavier, sauvegarde)
 - [x] Rendu image `contain` (cadrage sans déformation)
 - [x] Projet de démo (`demo/Conf.reflesh`, non versionné)
+- [x] `--list-monitors` + repli en fenêtre si l'index est invalide
+- [x] Raccourcis clavier actifs même quand la fenêtre Sortie a le focus
 - [ ] Logo / écran d'attente
 - [ ] Rendu image `cover` / orientation / fond
 - [ ] Répétition manuelle sur second écran

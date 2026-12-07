@@ -1,5 +1,9 @@
 #![forbid(unsafe_code)]
 
+mod output;
+
+pub use output::{OutputDecision, OutputPlan, resolve_output};
+
 use egui::{Rect, Vec2};
 
 pub fn fit_rect(content: Vec2, target: Rect) -> Rect {

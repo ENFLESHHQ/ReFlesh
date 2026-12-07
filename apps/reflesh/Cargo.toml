@@ -16,6 +16,7 @@ reflesh-ui = { path = "../../crates/reflesh-ui" }
 eframe.workspace = true
 egui.workspace = true
 image.workspace = true
+display-info.workspace = true
 
 [lints]
 workspace = true
