@@ -158,7 +158,7 @@ fn add_asset(path: &Path, file: &Path) -> Result<(), CliError> {
         .extension()
         .and_then(|extension| extension.to_str())
         .unwrap_or("bin");
-    let relative_path = PathBuf::from("assets").join(format!("{sha256}.{extension}"));
+    let relative_path = PathBuf::from(format!("assets/{sha256}.{extension}"));
     let destination = path.join(&relative_path);
     std::fs::copy(file, &destination)?;
     let bytes = std::fs::metadata(&destination)?.len();

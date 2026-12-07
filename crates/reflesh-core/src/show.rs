@@ -15,10 +15,29 @@ pub enum CueState {
 
 #[derive(Debug, Clone, Default)]
 pub struct ShowState {
-    pub current: Option<CueId>,
-    pub armed: Option<CueId>,
-    pub black: bool,
-    pub states: BTreeMap<CueId, CueState>,
+    pub(crate) current: Option<CueId>,
+    pub(crate) armed: Option<CueId>,
+    pub(crate) cursor: Option<CueId>,
+    pub(crate) black: bool,
+    pub(crate) states: BTreeMap<CueId, CueState>,
+}
+
+impl ShowState {
+    pub fn current(&self) -> Option<CueId> {
+        self.current
+    }
+
+    pub fn armed(&self) -> Option<CueId> {
+        self.armed
+    }
+
+    pub fn is_black(&self) -> bool {
+        self.black
+    }
+
+    pub fn state_of(&self, id: CueId) -> CueState {
+        state_of(self, id)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -58,7 +77,7 @@ pub fn apply(
         }
         Command::Take(id) => {
             let cue = project.cue(id).ok_or(ShowError::UnknownCue(id))?;
-            if cue.locked {
+            if cue.is_locked() {
                 return Err(ShowError::Locked(id));
             }
             if state.armed != Some(id) {
@@ -69,30 +88,34 @@ pub fn apply(
             }
             set_state(state, id, CueState::Live);
             state.current = Some(id);
+            state.cursor = Some(id);
             state.armed = None;
             state.black = false;
             Ok(vec![ShowEvent::Taken(id)])
         }
         Command::Lock(id) => {
             let cue = project.cue_mut(id).ok_or(ShowError::UnknownCue(id))?;
-            cue.locked = true;
+            cue.set_locked(true);
             Ok(vec![ShowEvent::Locked(id)])
         }
         Command::Unlock(id) => {
             let cue = project.cue_mut(id).ok_or(ShowError::UnknownCue(id))?;
-            cue.locked = false;
+            cue.set_locked(false);
             Ok(vec![ShowEvent::Unlocked(id)])
         }
         Command::Next => {
             let order = project.ordered_cues();
             let mut events = Vec::new();
-            let target = if let Some(current) = state.current {
+            let anchor = state.current.or(state.armed).or(state.cursor);
+            if let Some(current) = state.current {
                 set_state(state, current, CueState::Played);
+                state.cursor = Some(current);
                 state.current = None;
                 events.push(ShowEvent::Finished(current));
-                index_of(&order, current).map(|index| index + 1)
-            } else {
-                Some(0)
+            }
+            let target = match anchor {
+                Some(id) => index_of(&order, id).and_then(|index| index.checked_add(1)),
+                None => (!order.is_empty()).then_some(0),
             };
             if let Some(target) = target.and_then(|index| order.get(index)).copied() {
                 arm(state, target);
@@ -102,8 +125,9 @@ pub fn apply(
         }
         Command::Back => {
             let order = project.ordered_cues();
-            let target = match state.current {
-                Some(current) => index_of(&order, current).and_then(|index| index.checked_sub(1)),
+            let anchor = state.current.or(state.armed).or(state.cursor);
+            let target = match anchor {
+                Some(id) => index_of(&order, id).and_then(|index| index.checked_sub(1)),
                 None => (!order.is_empty()).then_some(0),
             };
             if let Some(target) = target.and_then(|index| order.get(index)).copied() {
@@ -115,6 +139,7 @@ pub fn apply(
         Command::Finish => {
             if let Some(current) = state.current {
                 set_state(state, current, CueState::Played);
+                state.cursor = Some(current);
                 state.current = None;
                 return Ok(vec![ShowEvent::Finished(current)]);
             }
@@ -123,6 +148,7 @@ pub fn apply(
         Command::Clear => {
             if let Some(current) = state.current {
                 set_state(state, current, CueState::Played);
+                state.cursor = Some(current);
                 state.current = None;
             }
             state.black = true;
@@ -144,6 +170,10 @@ fn set_state(state: &mut ShowState, id: CueId, cue_state: CueState) {
 }
 
 fn arm(state: &mut ShowState, id: CueId) {
+    if state.current == Some(id) {
+        state.armed = Some(id);
+        return;
+    }
     let previous = state
         .armed
         .filter(|previous| *previous != id && state_of(state, *previous) == CueState::Armed);
@@ -206,7 +236,7 @@ mod tests {
     #[test]
     fn take_locked_cue_fails() {
         let (mut p, c1, _, _) = fixture();
-        p.cue_mut(c1).unwrap().locked = true;
+        p.cue_mut(c1).unwrap().set_locked(true);
         let mut s = ShowState::default();
         apply(&mut p, &mut s, Command::Arm(c1)).unwrap();
         assert_eq!(
@@ -219,7 +249,7 @@ mod tests {
     #[test]
     fn unlock_then_take_succeeds() {
         let (mut p, c1, _, _) = fixture();
-        p.cue_mut(c1).unwrap().locked = true;
+        p.cue_mut(c1).unwrap().set_locked(true);
         let mut s = ShowState::default();
         apply(&mut p, &mut s, Command::Unlock(c1)).unwrap();
         apply(&mut p, &mut s, Command::Arm(c1)).unwrap();
@@ -280,5 +310,150 @@ mod tests {
         apply(&mut p, &mut s, Command::Arm(c2)).unwrap();
         assert_eq!(s.states.get(&c1), Some(&CueState::Upcoming));
         assert_eq!(s.states.get(&c2), Some(&CueState::Armed));
+    }
+
+    #[test]
+    fn finish_then_next_continues_after_the_finished_cue() {
+        let (mut p, c1, c2, _) = fixture();
+        let mut s = ShowState::default();
+        apply(&mut p, &mut s, Command::Arm(c1)).unwrap();
+        apply(&mut p, &mut s, Command::Take(c1)).unwrap();
+        apply(&mut p, &mut s, Command::Finish).unwrap();
+        apply(&mut p, &mut s, Command::Next).unwrap();
+        assert_eq!(s.armed, Some(c2));
+        assert_eq!(s.states.get(&c1), Some(&CueState::Played));
+    }
+
+    #[test]
+    fn clear_then_next_continues_after_the_cleared_cue() {
+        let (mut p, c1, c2, _) = fixture();
+        let mut s = ShowState::default();
+        apply(&mut p, &mut s, Command::Arm(c1)).unwrap();
+        apply(&mut p, &mut s, Command::Take(c1)).unwrap();
+        apply(&mut p, &mut s, Command::Clear).unwrap();
+        apply(&mut p, &mut s, Command::Next).unwrap();
+        assert_eq!(s.armed, Some(c2));
+        assert!(s.black);
+    }
+
+    #[test]
+    fn next_at_the_end_does_not_wrap() {
+        let (mut p, _, _, c3) = fixture();
+        let mut s = ShowState::default();
+        apply(&mut p, &mut s, Command::Arm(c3)).unwrap();
+        apply(&mut p, &mut s, Command::Take(c3)).unwrap();
+        apply(&mut p, &mut s, Command::Next).unwrap();
+        assert_eq!(s.armed, None);
+        assert_eq!(s.states.get(&c3), Some(&CueState::Played));
+        apply(&mut p, &mut s, Command::Next).unwrap();
+        assert_eq!(s.armed, None);
+    }
+
+    #[test]
+    fn arm_then_next_advances_from_the_armed_cue() {
+        let (mut p, _, c2, c3) = fixture();
+        let mut s = ShowState::default();
+        apply(&mut p, &mut s, Command::Arm(c2)).unwrap();
+        apply(&mut p, &mut s, Command::Next).unwrap();
+        assert_eq!(s.armed, Some(c3));
+    }
+
+    #[test]
+    fn arming_the_live_cue_keeps_it_live() {
+        let (mut p, c1, _, _) = fixture();
+        let mut s = ShowState::default();
+        apply(&mut p, &mut s, Command::Arm(c1)).unwrap();
+        apply(&mut p, &mut s, Command::Take(c1)).unwrap();
+        apply(&mut p, &mut s, Command::Arm(c1)).unwrap();
+        assert_eq!(s.states.get(&c1), Some(&CueState::Live));
+        assert_eq!(s.current, Some(c1));
+        assert_eq!(s.armed, Some(c1));
+    }
+
+    #[test]
+    fn arming_another_cue_keeps_the_live_cue_live() {
+        let (mut p, c1, c2, _) = fixture();
+        let mut s = ShowState::default();
+        apply(&mut p, &mut s, Command::Arm(c1)).unwrap();
+        apply(&mut p, &mut s, Command::Take(c1)).unwrap();
+        apply(&mut p, &mut s, Command::Arm(c2)).unwrap();
+        assert_eq!(s.states.get(&c1), Some(&CueState::Live));
+        assert_eq!(s.states.get(&c2), Some(&CueState::Armed));
+        assert_eq!(s.current, Some(c1));
+    }
+
+    #[test]
+    fn lock_command_prevents_take_until_unlock() {
+        let (mut p, c1, _, _) = fixture();
+        let mut s = ShowState::default();
+        apply(&mut p, &mut s, Command::Lock(c1)).unwrap();
+        apply(&mut p, &mut s, Command::Arm(c1)).unwrap();
+        assert_eq!(
+            apply(&mut p, &mut s, Command::Take(c1)),
+            Err(ShowError::Locked(c1))
+        );
+        apply(&mut p, &mut s, Command::Unlock(c1)).unwrap();
+        apply(&mut p, &mut s, Command::Take(c1)).unwrap();
+        assert_eq!(s.current, Some(c1));
+    }
+
+    #[test]
+    fn black_command_toggles_blackout() {
+        let (mut p, _, _, _) = fixture();
+        let mut s = ShowState::default();
+        apply(&mut p, &mut s, Command::Black(true)).unwrap();
+        assert!(s.black);
+        apply(&mut p, &mut s, Command::Black(false)).unwrap();
+        assert!(!s.black);
+    }
+
+    #[test]
+    fn finish_marks_current_played() {
+        let (mut p, c1, _, _) = fixture();
+        let mut s = ShowState::default();
+        apply(&mut p, &mut s, Command::Arm(c1)).unwrap();
+        apply(&mut p, &mut s, Command::Take(c1)).unwrap();
+        apply(&mut p, &mut s, Command::Finish).unwrap();
+        assert_eq!(s.current, None);
+        assert_eq!(s.states.get(&c1), Some(&CueState::Played));
+    }
+
+    fn assert_invariants(project: &Project, state: &ShowState) {
+        let live = project
+            .ordered_cues()
+            .into_iter()
+            .filter(|id| state.states.get(id) == Some(&CueState::Live))
+            .count();
+        assert!(live <= 1, "plus d'un cue Live: {live}");
+        if let Some(current) = state.current {
+            assert_eq!(state.states.get(&current), Some(&CueState::Live));
+        }
+        let armed = project
+            .ordered_cues()
+            .into_iter()
+            .filter(|id| state.states.get(id) == Some(&CueState::Armed))
+            .count();
+        assert!(armed <= 1, "plus d'un cue Armed: {armed}");
+    }
+
+    #[test]
+    fn command_sequences_keep_the_invariants() {
+        let (mut p, c1, c2, _) = fixture();
+        let mut s = ShowState::default();
+        for command in [
+            Command::Arm(c1),
+            Command::Take(c1),
+            Command::Arm(c2),
+            Command::Take(c2),
+            Command::Next,
+            Command::Finish,
+            Command::Next,
+            Command::Back,
+            Command::Clear,
+            Command::Black(false),
+        ] {
+            apply(&mut p, &mut s, command).unwrap();
+            assert_invariants(&p, &s);
+        }
     }
 }

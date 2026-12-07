@@ -67,6 +67,74 @@ fn add_asset_copies_the_file() {
 }
 
 #[test]
+fn add_asset_writes_forward_slashes() {
+    let dir = tempdir().unwrap();
+    let root = dir.path().join("Show.reflesh");
+    let r = root.to_str().unwrap();
+    let src = dir.path().join("clip.mp4");
+    std::fs::write(&src, b"x").unwrap();
+    Command::cargo_bin("reflesh")
+        .unwrap()
+        .args(["new", r, "--name", "Show"])
+        .assert()
+        .success();
+    Command::cargo_bin("reflesh")
+        .unwrap()
+        .args(["add-asset", r, "--file", src.to_str().unwrap()])
+        .assert()
+        .success();
+    let manifest = std::fs::read_to_string(root.join("project.json")).unwrap();
+    assert!(manifest.contains("assets/"));
+    assert!(!manifest.contains("assets\\\\"));
+}
+
+#[test]
+fn add_cue_to_unknown_instance_fails() {
+    let dir = tempdir().unwrap();
+    let root = dir.path().join("Show.reflesh");
+    let r = root.to_str().unwrap();
+    Command::cargo_bin("reflesh")
+        .unwrap()
+        .args(["new", r, "--name", "Show"])
+        .assert()
+        .success();
+    Command::cargo_bin("reflesh")
+        .unwrap()
+        .args([
+            "add-cue",
+            r,
+            "--instance",
+            "00000000-0000-0000-0000-000000000000",
+            "--name",
+            "X",
+        ])
+        .assert()
+        .failure();
+}
+
+#[test]
+fn add_asset_with_missing_source_fails() {
+    let dir = tempdir().unwrap();
+    let root = dir.path().join("Show.reflesh");
+    let r = root.to_str().unwrap();
+    Command::cargo_bin("reflesh")
+        .unwrap()
+        .args(["new", r, "--name", "Show"])
+        .assert()
+        .success();
+    Command::cargo_bin("reflesh")
+        .unwrap()
+        .args([
+            "add-asset",
+            r,
+            "--file",
+            dir.path().join("absent.mp4").to_str().unwrap(),
+        ])
+        .assert()
+        .failure();
+}
+
+#[test]
 fn validate_fails_on_missing_asset() {
     let dir = tempdir().unwrap();
     let root = dir.path().join("Show.reflesh");

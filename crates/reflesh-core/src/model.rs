@@ -36,7 +36,17 @@ pub struct Cue {
     pub assets: Vec<AssetId>,
     pub notes: Option<String>,
     pub duration_ms: Option<u64>,
-    pub locked: bool,
+    locked: bool,
+}
+
+impl Cue {
+    pub fn is_locked(&self) -> bool {
+        self.locked
+    }
+
+    pub(crate) fn set_locked(&mut self, locked: bool) {
+        self.locked = locked;
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -215,7 +225,7 @@ impl Project {
 }
 
 pub fn is_safe_relative(path: &Path) -> bool {
-    if path.as_os_str().is_empty() {
+    if path.as_os_str().is_empty() || path.to_string_lossy().contains('\\') {
         return false;
     }
     path.components()
@@ -286,5 +296,35 @@ mod tests {
         let a2 = p.add_cue(a, "A2").unwrap();
         let b1 = p.add_cue(b, "B1").unwrap();
         assert_eq!(p.ordered_cues(), vec![a1, a2, b1]);
+    }
+
+    #[test]
+    fn relative_paths_use_forward_slashes() {
+        let mut p = Project::new("X");
+        p.add_asset(asset("assets/x.mp4"));
+        let json = serde_json::to_string(&p).unwrap();
+        assert!(json.contains("assets/x.mp4"));
+        assert!(!json.contains("assets\\\\"));
+    }
+
+    #[test]
+    fn backslash_paths_are_unsafe() {
+        assert!(!is_safe_relative(Path::new("assets\\x.mp4")));
+    }
+
+    #[test]
+    fn two_cues_can_share_one_asset() {
+        let mut p = Project::new("X");
+        let asset = asset("assets/x.mp4");
+        let id = asset.id;
+        p.add_asset(asset);
+        let inst = p.add_instance("A", InstanceKind::Segment);
+        let c1 = p.add_cue(inst, "C1").unwrap();
+        let c2 = p.add_cue(inst, "C2").unwrap();
+        p.cue_mut(c1).unwrap().assets.push(id);
+        p.cue_mut(c2).unwrap().assets.push(id);
+        assert_eq!(p.assets.len(), 1);
+        assert_eq!(p.cue(c1).unwrap().assets, vec![id]);
+        assert_eq!(p.cue(c2).unwrap().assets, vec![id]);
     }
 }

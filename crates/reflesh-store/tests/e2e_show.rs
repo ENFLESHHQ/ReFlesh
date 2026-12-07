@@ -22,12 +22,12 @@ fn full_show_survives_reopen_and_corruption() {
     apply(&mut p, &mut s, Command::Arm(c1)).unwrap();
     apply(&mut p, &mut s, Command::Take(c1)).unwrap();
     apply(&mut p, &mut s, Command::Next).unwrap();
-    assert_eq!(s.armed, Some(c2));
-    assert_eq!(s.states.get(&c1), Some(&CueState::Played));
+    assert_eq!(s.armed(), Some(c2));
+    assert_eq!(s.state_of(c1), CueState::Played);
 
     apply(&mut p, &mut s, Command::Take(c2)).unwrap();
     apply(&mut p, &mut s, Command::Next).unwrap();
-    assert_eq!(s.armed, Some(c3));
+    assert_eq!(s.armed(), Some(c3));
 
     // Sauvegarde réelle avant la coupure simulée : c'est cet état que le
     // backup doit contenir, pas le manifeste initial à zéro instance.
