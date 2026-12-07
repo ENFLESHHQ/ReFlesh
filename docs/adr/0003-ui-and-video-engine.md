@@ -18,6 +18,7 @@ mais l'intégration du rendu DeckCraft et des textures vidéo serait à refaire.
 ## Moteur vidéo
 
 **Choix proposé : GStreamer**, à valider par un spike en Phase 2.
+Protocole et résultats : [`2026-12-07-video-spike.md`](../plans/2026-12-07-video-spike.md).
 
 Critères de décision :
 

@@ -176,7 +176,7 @@ le valide, on le rouvre, et une coupure simulée ne perd rien.
 - [ ] Logo / écran d'attente
 - [ ] Rendu image `cover` / orientation / fond
 - [ ] Répétition manuelle sur second écran
-- [ ] Spike vidéo : GStreamer vs libmpv, critères écrits, décision
+- [ ] Spike vidéo : protocole écrit, mesures et décision à faire
 - [ ] Lecture vidéo + audio, préchargement, bascule < 1 s, synchro son/image
 - [ ] Rendu PDF (`pdfium-render`) et import PDF direct
 - [ ] Pont DeckCraft : `.pptx` → images en cache ; fallback PDF/LibreOffice
