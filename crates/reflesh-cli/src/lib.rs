@@ -183,11 +183,7 @@ fn add_asset(path: &Path, file: &Path) -> Result<(), CliError> {
     Ok(())
 }
 
-fn add_instance(
-    path: &Path,
-    name: &str,
-    kind: InstanceKind,
-) -> Result<(), CliError> {
+fn add_instance(path: &Path, name: &str, kind: InstanceKind) -> Result<(), CliError> {
     let (store, mut project) = ProjectStore::open(path)?;
     let id = project.add_instance(name, kind);
     store.save(&mut project)?;

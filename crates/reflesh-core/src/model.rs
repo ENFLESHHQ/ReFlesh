@@ -75,10 +75,19 @@ pub enum AssetKind {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ValidationIssue {
-    UnknownAsset { cue: CueId, asset: AssetId },
-    UnknownInstanceAsset { instance: InstanceId, asset: AssetId },
+    UnknownAsset {
+        cue: CueId,
+        asset: AssetId,
+    },
+    UnknownInstanceAsset {
+        instance: InstanceId,
+        asset: AssetId,
+    },
     DuplicateCue(CueId),
-    UnsafeAssetPath { asset: AssetId, path: PathBuf },
+    UnsafeAssetPath {
+        asset: AssetId,
+        path: PathBuf,
+    },
 }
 
 impl Project {

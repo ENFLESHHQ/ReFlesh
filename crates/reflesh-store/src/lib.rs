@@ -28,7 +28,13 @@ impl ProjectStore {
             return Err(StoreError::AlreadyExists(root.to_path_buf()));
         }
         fs::create_dir_all(root)?;
-        for dir in ["assets", "cache/thumbnails", "cache/decks", "backups", "logs"] {
+        for dir in [
+            "assets",
+            "cache/thumbnails",
+            "cache/decks",
+            "backups",
+            "logs",
+        ] {
             fs::create_dir_all(root.join(dir))?;
         }
         let store = Self {
@@ -109,9 +115,7 @@ impl ProjectStore {
             };
             return Ok(project);
         }
-        Err(StoreError::CorruptManifest(
-            self.root.join(MANIFEST_FILE),
-        ))
+        Err(StoreError::CorruptManifest(self.root.join(MANIFEST_FILE)))
     }
 
     fn prune_backups(&self) -> Result<(), StoreError> {
@@ -140,7 +144,10 @@ fn json_entries(dir: &Path) -> Result<Vec<PathBuf>, StoreError> {
     Ok(fs::read_dir(dir)?
         .filter_map(Result::ok)
         .map(|entry| entry.path())
-        .filter(|path| path.extension().is_some_and(|extension| extension == "json"))
+        .filter(|path| {
+            path.extension()
+                .is_some_and(|extension| extension == "json")
+        })
         .collect())
 }
 
@@ -156,7 +163,13 @@ mod tests {
         let root = dir.path().join("Show.reflesh");
         let _store = ProjectStore::create(&root, "Show").unwrap();
         assert!(root.join("project.json").is_file());
-        for d in ["assets", "cache/thumbnails", "cache/decks", "backups", "logs"] {
+        for d in [
+            "assets",
+            "cache/thumbnails",
+            "cache/decks",
+            "backups",
+            "logs",
+        ] {
             assert!(root.join(d).is_dir(), "{d}");
         }
     }
@@ -216,9 +229,7 @@ mod tests {
         let path = asset.relative_path.clone();
         p.add_asset(asset);
         let result = store.resolve_asset(p.assets.values().next().unwrap());
-        assert!(
-            matches!(result, Err(StoreError::UnsafeAssetPath(rejected)) if rejected == path)
-        );
+        assert!(matches!(result, Err(StoreError::UnsafeAssetPath(rejected)) if rejected == path));
     }
 
     #[test]
