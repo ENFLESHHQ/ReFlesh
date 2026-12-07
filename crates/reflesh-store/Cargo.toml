@@ -5,5 +5,14 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
+[dependencies]
+reflesh-core = { path = "../reflesh-core" }
+serde_json.workspace = true
+chrono.workspace = true
+thiserror.workspace = true
+tempfile.workspace = true
+sha2.workspace = true
+hex.workspace = true
+
 [lints]
 workspace = true
