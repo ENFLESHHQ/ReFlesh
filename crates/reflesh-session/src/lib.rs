@@ -1,13 +1,16 @@
 #![forbid(unsafe_code)]
 
+mod content;
 mod error;
 
+pub use content::DisplayContent;
 pub use error::SessionError;
 
 use std::path::{Path, PathBuf};
 
-use reflesh_core::model::{Asset, Project};
+use reflesh_core::model::{Asset, AssetKind, Project};
 use reflesh_core::show::{Command, ShowEvent, ShowState, apply};
+use reflesh_core::CueId;
 use reflesh_store::ProjectStore;
 
 pub struct Session {
@@ -45,6 +48,69 @@ impl Session {
 
     pub fn asset_path(&self, asset: &Asset) -> Result<PathBuf, SessionError> {
         Ok(self.store.resolve_asset(asset)?)
+    }
+
+    pub fn program(&self) -> DisplayContent {
+        if self.state.is_black() {
+            return DisplayContent::Black;
+        }
+        self.content_for(self.state.current())
+    }
+
+    pub fn preview(&self) -> DisplayContent {
+        self.content_for(self.state.armed())
+    }
+
+    fn content_for(&self, cue_id: Option<CueId>) -> DisplayContent {
+        let Some(cue_id) = cue_id else {
+            return DisplayContent::Black;
+        };
+        let Some(cue) = self.project.cue(cue_id) else {
+            return DisplayContent::Black;
+        };
+        let Some(asset_id) = cue.assets.first().copied() else {
+            let subtitle = self
+                .project
+                .instance_of(cue_id)
+                .map(|instance| instance.name.clone());
+            return DisplayContent::CueCard {
+                cue: cue_id,
+                title: cue.name.clone(),
+                subtitle,
+            };
+        };
+        let Some(asset) = self.project.assets.get(&asset_id) else {
+            return DisplayContent::MissingAsset {
+                cue: cue_id,
+                asset: asset_id,
+                path: PathBuf::new(),
+            };
+        };
+        match asset.kind {
+            AssetKind::Image => {
+                let path = self
+                    .asset_path(asset)
+                    .unwrap_or_else(|_| asset.relative_path.clone());
+                if path.is_file() {
+                    DisplayContent::Image {
+                        cue: cue_id,
+                        asset: asset_id,
+                        path,
+                    }
+                } else {
+                    DisplayContent::MissingAsset {
+                        cue: cue_id,
+                        asset: asset_id,
+                        path,
+                    }
+                }
+            }
+            kind => DisplayContent::Unsupported {
+                cue: cue_id,
+                asset: asset_id,
+                kind,
+            },
+        }
     }
 }
 
@@ -168,6 +234,7 @@ mod tests {
         let mut session = Session::open(&root).unwrap();
         session.apply(Command::Arm(cue)).unwrap();
         session.apply(Command::Take(cue)).unwrap();
+        session.apply(Command::Arm(cue)).unwrap();
         session.apply(Command::Black(true)).unwrap();
         assert_eq!(session.program(), DisplayContent::Black);
         assert!(matches!(
@@ -241,10 +308,16 @@ mod tests {
 
     #[test]
     fn unknown_asset_reference_is_reported() {
-        let (_dir, root, cue) = setup();
-        let mut session = Session::open(&root).unwrap();
+        let dir = tempdir().unwrap();
+        let root = dir.path().join("Show.reflesh");
+        let store = ProjectStore::create(&root, "Show").unwrap();
+        let mut project = Project::new("Show");
+        let instance = project.add_instance("Ouverture", InstanceKind::Opening);
+        let cue = project.add_cue(instance, "Bienvenue").unwrap();
         let ghost = AssetId::new();
-        session.project_mut_for_test().cue_mut(cue).unwrap().assets.push(ghost);
+        project.cue_mut(cue).unwrap().assets.push(ghost);
+        store.save(&mut project).unwrap();
+        let mut session = Session::open(&root).unwrap();
         session.apply(Command::Arm(cue)).unwrap();
         session.apply(Command::Take(cue)).unwrap();
         assert!(matches!(
