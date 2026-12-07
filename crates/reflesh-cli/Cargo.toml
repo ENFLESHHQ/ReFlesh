@@ -9,5 +9,18 @@ rust-version.workspace = true
 name = "reflesh"
 path = "src/main.rs"
 
+[dependencies]
+reflesh-core = { path = "../reflesh-core" }
+reflesh-store = { path = "../reflesh-store" }
+clap.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+assert_cmd.workspace = true
+predicates.workspace = true
+
 [lints]
 workspace = true
